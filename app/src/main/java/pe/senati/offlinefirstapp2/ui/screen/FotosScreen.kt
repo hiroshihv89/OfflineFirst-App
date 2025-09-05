@@ -40,36 +40,12 @@ fun FotosScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Título y botón de sincronización
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "📸 Galería de Fotos",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-            
-            // Botón de sincronización
-            Button(
-                onClick = { viewModel.sincronizarFotosPendientes() },
-                enabled = !uiState.sincronizando,
-                modifier = Modifier.height(40.dp)
-            ) {
-                if (uiState.sincronizando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Sincronizando...")
-                } else {
-                    Text("🔄 Sincronizar")
-                }
-            }
-        }
+        // Título
+        Text(
+            text = "📸 Galería de Fotos",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
         
         Spacer(modifier = Modifier.height(16.dp))
         

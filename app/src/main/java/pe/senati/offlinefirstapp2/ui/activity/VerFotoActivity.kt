@@ -43,8 +43,6 @@ class VerFotoActivity : ComponentActivity() {
         val fotoCodigo = intent.getStringExtra("foto_codigo") ?: ""
         val fotoUri = intent.getStringExtra("foto_uri") ?: ""
         
-        Log.d("VerFotoActivity", "Código: $fotoCodigo, URI: $fotoUri")
-        
         setContent {
             MaterialTheme {
                 Surface(
@@ -79,14 +77,8 @@ fun VerFotoScreen(
         if (fotoCodigo.isNotBlank()) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    Log.d("VerFotoActivity", "=== CARGANDO DATOS DE FOTO ===")
-                    Log.d("VerFotoActivity", "Código de foto: $fotoCodigo")
-                    
                     val database = AppDatabase.getDatabase(context)
                     val fotoFromDb = database.fotoDao().obtenerPorCodigo(fotoCodigo)
-                    
-                    Log.d("VerFotoActivity", "Foto encontrada en BD: ${fotoFromDb?.codigo}")
-                    Log.d("VerFotoActivity", "Coordenadas UTM en BD: Norte=${fotoFromDb?.coordenadaUTMNorte}, Este=${fotoFromDb?.coordenadaUTMEste}")
                     
                     val loteFromDb = fotoFromDb?.let { foto -> database.loteDao().obtenerPorCodigo(foto.codigoLote) }
                     val localidadFromDb = loteFromDb?.let { lote -> database.localidadDao().obtenerPorCodigo(lote.codigoLocalidad) }
@@ -94,15 +86,8 @@ fun VerFotoScreen(
                     foto = fotoFromDb
                     lote = loteFromDb
                     localidad = localidadFromDb
-                    
-                    Log.d("VerFotoActivity", "✅ Datos cargados exitosamente:")
-                    Log.d("VerFotoActivity", "  - Foto: ${fotoFromDb?.codigo}")
-                    Log.d("VerFotoActivity", "  - Lote: ${loteFromDb?.codigo}")
-                    Log.d("VerFotoActivity", "  - Localidad: ${localidadFromDb?.nombre}")
-                    Log.d("VerFotoActivity", "  - UTM Norte: ${fotoFromDb?.coordenadaUTMNorte}")
-                    Log.d("VerFotoActivity", "  - UTM Este: ${fotoFromDb?.coordenadaUTMEste}")
                 } catch (e: Exception) {
-                    Log.e("VerFotoActivity", "❌ Error al cargar datos: ${e.message}", e)
+                    Log.e("VerFotoActivity", "Error al cargar datos: ${e.message}", e)
                 }
             }
         }
@@ -121,14 +106,24 @@ fun VerFotoScreen(
                     IconButton(
                         onClick = {
                             try {
-                                // Compartir foto
-                                val uri = Uri.parse(fotoUri)
-                                val shareIntent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    type = "image/*"
+                                // Compartir foto usando FileProvider
+                                val archivoFoto = java.io.File(fotoUri)
+                                if (archivoFoto.exists()) {
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        archivoFoto
+                                    )
+                                    val shareIntent = Intent().apply {
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        type = "image/*"
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Compartir foto"))
+                                } else {
+                                    Log.e("VerFotoActivity", "Archivo no existe para compartir: $fotoUri")
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "Compartir foto"))
                             } catch (e: Exception) {
                                 Log.e("VerFotoActivity", "Error al compartir: ${e.message}")
                             }
@@ -146,26 +141,25 @@ fun VerFotoScreen(
                 .padding(paddingValues)
         ) {
             // Imagen de fondo en pantalla completa
-            val uri = Uri.parse(fotoUri)
-            if (uri.scheme != null) {
+            val archivoFoto = java.io.File(fotoUri)
+            if (archivoFoto.exists()) {
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(uri)
-                        .build(),
+                    model = archivoFoto,
                     contentDescription = "Foto: $fotoCodigo",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             } else {
-                // Placeholder si la URI no es válida
+                // Placeholder si el archivo no existe
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "📷\nNo se pudo cargar la imagen",
-                        fontSize = 24.sp,
-                        textAlign = TextAlign.Center
+                        text = "📷\nArchivo no encontrado\n$fotoUri",
+                        fontSize = 18.sp,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -254,8 +248,6 @@ fun MetadatosOverlay(
                     fontWeight = FontWeight.Bold,
                     color = Color.Yellow
                 )
-                // Log para debugging
-                Log.d("VerFotoActivity", "✅ Coordenadas UTM mostradas: Norte=${foto.coordenadaUTMNorte}, Este=${foto.coordenadaUTMEste}")
             } else {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -263,8 +255,6 @@ fun MetadatosOverlay(
                     fontSize = 11.sp,
                     color = Color.Yellow.copy(alpha = 0.7f)
                 )
-                // Log para debugging
-                Log.w("VerFotoActivity", "⚠️ Coordenadas UTM no disponibles: Norte=${foto?.coordenadaUTMNorte}, Este=${foto?.coordenadaUTMEste}")
             }
             
             // Hora y fecha en una línea

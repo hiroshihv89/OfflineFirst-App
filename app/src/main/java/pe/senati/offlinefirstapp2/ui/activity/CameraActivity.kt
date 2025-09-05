@@ -41,6 +41,8 @@ import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -70,21 +72,18 @@ class CameraActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            Log.d("CameraActivity", "Permiso de cámara concedido")
             recreate()
         } else {
-            Log.e("CameraActivity", "Permiso de cámara denegado")
             finish()
         }
     }
     
     private val requestStoragePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            Log.d("CameraActivity", "Permiso de almacenamiento concedido")
-        } else {
-            Log.e("CameraActivity", "Permiso de almacenamiento denegado")
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val allGranted = permissions.values.all { it }
+        if (!allGranted) {
+            mostrarError("Se necesitan permisos de almacenamiento para guardar fotos")
         }
     }
     
@@ -101,7 +100,6 @@ class CameraActivity : ComponentActivity() {
             else -> TipoFoto.FACHADA
         }
         
-        Log.d("CameraActivity", "Iniciando cámara para lote: $codigoLote, tipo: $tipoFoto")
         
         // Inicializar servicios
         val database = AppDatabase.getDatabase(this)
@@ -120,6 +118,9 @@ class CameraActivity : ComponentActivity() {
             requestPermissionLauncher.launch(Manifest.permission.CAMERA)
             return
         }
+        
+        // Verificar permisos de almacenamiento
+        verificarPermisosAlmacenamiento()
         
         // Obtener ubicación actual
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == 
@@ -154,15 +155,36 @@ class CameraActivity : ComponentActivity() {
         Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
     }
     
-    private fun procesarFotoTomada(photoUri: Uri) {
-        Log.d("CameraActivity", "=== PROCESANDO FOTO TOMADA ===")
-        Log.d("CameraActivity", "URI: $photoUri")
+    private fun verificarPermisosAlmacenamiento() {
+        val permisosNecesarios = mutableListOf<String>()
         
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+ (API 33+)
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != 
+                PackageManager.PERMISSION_GRANTED) {
+                permisosNecesarios.add(Manifest.permission.READ_MEDIA_IMAGES)
+            }
+        } else {
+            // Android 12 y anteriores
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != 
+                PackageManager.PERMISSION_GRANTED) {
+                permisosNecesarios.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != 
+                PackageManager.PERMISSION_GRANTED) {
+                permisosNecesarios.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+        
+        if (permisosNecesarios.isNotEmpty()) {
+            requestStoragePermissionLauncher.launch(permisosNecesarios.toTypedArray())
+        } else {
+        }
+    }
+    
+    private fun procesarFotoTomada(photoUri: Uri) {
         // Verificar que el archivo existe
         val photoFile = File(photoUri.path ?: "")
-        Log.d("CameraActivity", "Archivo: ${photoFile.absolutePath}")
-        Log.d("CameraActivity", "Archivo existe: ${photoFile.exists()}")
-        Log.d("CameraActivity", "Tamaño archivo: ${photoFile.length()} bytes")
         
         if (!photoFile.exists() || photoFile.length() == 0L) {
             Log.e("CameraActivity", "❌ Archivo de foto no existe o está vacío")
@@ -173,25 +195,24 @@ class CameraActivity : ComponentActivity() {
         // Usar tipo de foto directamente
         val tipoFotoEnum = tipoFoto
         
-        Log.d("CameraActivity", "Tipo de foto: ${tipoFotoEnum.name}")
-        Log.d("CameraActivity", "Código de lote: $codigoLote")
-        
         // Obtener coordenadas
         val latitude = currentLocation?.latitude
         val longitude = currentLocation?.longitude
-        
-        Log.d("CameraActivity", "Coordenadas: Lat=$latitude, Lon=$longitude")
         
         // Crear intent de resultado con los datos de la foto
         val resultIntent = Intent().apply {
             putExtra("photo_uri", photoUri.toString())
             putExtra("codigo_lote", codigoLote)
-            putExtra("tipo_foto", tipoFoto)
+            putExtra("tipo_foto", when (tipoFoto) {
+                TipoFoto.FACHADA -> 1
+                TipoFoto.PANORAMICA_FACHADA -> 2
+                TipoFoto.PANORAMICA_LOCALIDAD -> 3
+            })
             putExtra("latitude", latitude ?: 0.0)
             putExtra("longitude", longitude ?: 0.0)
         }
         
-        setResult(-1, resultIntent) // RESULT_OK
+        setResult(RESULT_OK, resultIntent)
         finish()
     }
     
@@ -392,7 +413,7 @@ class CameraActivity : ComponentActivity() {
     }
     
     private fun tomarFoto(onFotoTomada: (Uri) -> Unit) {
-        Log.d("CameraActivity", "=== TOMANDO FOTO CON CAMERAX ===")
+        Log.d("CameraActivity", "=== INICIANDO CAPTURA DE FOTO ===")
         
         if (imageCapture == null) {
             Log.e("CameraActivity", "ImageCapture no inicializado")
@@ -400,23 +421,59 @@ class CameraActivity : ComponentActivity() {
             return
         }
         
-        // Crear archivo para la foto
+        // Verificar permisos antes de guardar
+        if (!verificarPermisosGuardado()) {
+            mostrarError("Se necesitan permisos de almacenamiento para guardar fotos")
+            return
+        }
+        
+        // Usar directorio interno de la app (más confiable)
+        val nombreLocalidad = "FotosOfflineFirst"
         val timestamp = System.currentTimeMillis()
         val fileName = "${codigoLote}_${tipoFoto.toString()}_${timestamp}.jpg"
         
-        // Usar carpeta pública de Pictures para que se vean las fotos
-        val externalDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES)
-        val fotosDir = File(externalDir, "OfflineFirstApp")
-        if (!fotosDir.exists()) {
-            fotosDir.mkdirs()
-            Log.d("CameraActivity", "Directorio público creado: ${fotosDir.absolutePath}")
+        // Intentar múltiples ubicaciones en orden de preferencia
+        val ubicaciones = listOf(
+            // 1. Directorio interno de la app
+            File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "OfflineFirstApp/$nombreLocalidad"),
+            // 2. Directorio público de Pictures
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "OfflineFirstApp/$nombreLocalidad"),
+            // 3. Directorio público de Downloads como último recurso
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "OfflineFirstApp/$nombreLocalidad")
+        )
+        
+        var photoFile: File? = null
+        var directorioSeleccionado: File? = null
+        
+        for (ubicacion in ubicaciones) {
+            try {
+                Log.d("CameraActivity", "Probando ubicación: ${ubicacion.absolutePath}")
+                Log.d("CameraActivity", "Directorio existe: ${ubicacion.exists()}")
+                Log.d("CameraActivity", "Directorio escribible: ${ubicacion.canWrite()}")
+                
+                if (!ubicacion.exists()) {
+                    val created = ubicacion.mkdirs()
+                    Log.d("CameraActivity", "Directorio creado: $created")
+                }
+                
+                if (ubicacion.exists() && ubicacion.canWrite()) {
+                    directorioSeleccionado = ubicacion
+                    photoFile = File(ubicacion, fileName)
+                    Log.d("CameraActivity", "✅ Ubicación seleccionada: ${ubicacion.absolutePath}")
+                    break
+                }
+            } catch (e: Exception) {
+                Log.e("CameraActivity", "Error con ubicación ${ubicacion.absolutePath}: ${e.message}")
+            }
         }
         
-        val photoFile = File(fotosDir, fileName)
+        if (photoFile == null || directorioSeleccionado == null) {
+            Log.e("CameraActivity", "❌ No se pudo encontrar una ubicación válida para guardar")
+            mostrarError("No se puede acceder al almacenamiento del dispositivo")
+            return
+        }
         
         Log.d("CameraActivity", "Archivo destino: ${photoFile.absolutePath}")
-        Log.d("CameraActivity", "Directorio existe: ${fotosDir.exists()}")
-        Log.d("CameraActivity", "Directorio escribible: ${fotosDir.canWrite()}")
         
         // Crear OutputFileOptions para CameraX
         val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
@@ -434,6 +491,7 @@ class CameraActivity : ComponentActivity() {
                     if (photoFile.exists() && photoFile.length() > 0) {
                         val savedUri = Uri.fromFile(photoFile)
                         Log.d("CameraActivity", "✅ Archivo JPEG creado correctamente")
+                        Toast.makeText(this@CameraActivity, "✅ Foto guardada exitosamente", Toast.LENGTH_SHORT).show()
                         onFotoTomada(savedUri)
                     } else {
                         Log.e("CameraActivity", "❌ Archivo no se creó o está vacío")
@@ -443,79 +501,28 @@ class CameraActivity : ComponentActivity() {
                 
                 override fun onError(exception: ImageCaptureException) {
                     Log.e("CameraActivity", "Error al tomar foto: ${exception.message}")
+                    Log.e("CameraActivity", "Código de error: ${exception.imageCaptureError}")
                     mostrarError("Error al tomar foto: ${exception.message}")
                 }
             }
         )
     }
     
-    private fun crearImagenReal(codigoLote: String, tipoFoto: TipoFoto): Bitmap {
-        val width = 800
-        val height = 600
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        
-        // Fondo con gradiente de colores REAL
-        val paint = Paint().apply {
-            isAntiAlias = true
-            textSize = 32f
+    private fun verificarPermisosGuardado(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+ (API 33+)
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == 
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            // Android 12 y anteriores
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == 
+                PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == 
+                PackageManager.PERMISSION_GRANTED
         }
-        
-        // Crear gradiente de colores
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                val red = (x * 255) / width
-                val green = (y * 255) / height
-                val blue = ((x + y) * 255) / (width + height)
-                val color = Color.rgb(red, green, blue)
-                bitmap.setPixel(x, y, color)
-            }
-        }
-        
-        // Agregar texto blanco en el centro
-        paint.color = Color.WHITE
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = 36f
-        
-        val text1 = "FOTO REAL"
-        val text2 = codigoLote
-        val text3 = tipoFoto.toString()
-        val text4 = "Timestamp: ${System.currentTimeMillis()}"
-        
-        canvas.drawText(text1, width / 2f, height / 2f - 60f, paint)
-        canvas.drawText(text2, width / 2f, height / 2f - 20f, paint)
-        canvas.drawText(text3, width / 2f, height / 2f + 20f, paint)
-        canvas.drawText(text4, width / 2f, height / 2f + 60f, paint)
-        
-        return bitmap
     }
     
-    private fun crearImagenVisible(codigoLote: String, tipoFoto: TipoFoto): Bitmap {
-        val width = 800
-        val height = 600
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        
-        // Fondo azul
-        val paint = Paint()
-        paint.color = Color.BLUE
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        
-        // Texto blanco
-        paint.color = Color.WHITE
-        paint.textSize = 48f
-        paint.isAntiAlias = true
-        
-        val text = "FOTO: $codigoLote\nTIPO: ${tipoFoto.toString()}\n${System.currentTimeMillis()}"
-        val textBounds = Rect()
-        paint.getTextBounds(text, 0, text.length, textBounds)
-        
-        val x = (width - textBounds.width()) / 2f
-        val y = (height + textBounds.height()) / 2f
-        
-        canvas.drawText(text, x, y, paint)
-        
-        return bitmap
-    }
+    
+    
     
 }

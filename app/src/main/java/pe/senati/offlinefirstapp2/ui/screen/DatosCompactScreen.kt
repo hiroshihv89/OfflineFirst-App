@@ -45,30 +45,42 @@ fun DatosCompactScreen(viewModel: MainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Botones de acción
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // Botón de acción
+        Button(
+            onClick = { showAddLocalidad = true },
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Button(
-                onClick = { showAddLocalidad = true },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("➕ Localidad")
-            }
-            
+            Text("➕ Agregar Localidad")
         }
         
         
-        // Botón para crear foto de prueba
-        Button(
-            onClick = { viewModel.crearFotoPruebaYSubir() },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.tertiary
-            )
-        ) {
-            Text("🧪 CREAR FOTO DE PRUEBA Y SUBIR")
+        
+        
+        
+        // Indicador de sincronización
+        if (uiState.sincronizando) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "Sincronizando con Firebase...",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
         }
         
         // Mostrar mensajes de estado
@@ -178,10 +190,19 @@ fun DatosCompactScreen(viewModel: MainViewModel) {
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                val fotosSincronizadas = uiState.fotos.count { it.sincronizado }
+                val fotosPendientes = uiState.fotos.size - fotosSincronizadas
+                
                 Text(
                     text = "${uiState.fotos.size} fotos en ${uiState.localidades.size} carpetas",
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "✅ $fotosSincronizadas sincronizadas • ⏳ $fotosPendientes pendientes",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

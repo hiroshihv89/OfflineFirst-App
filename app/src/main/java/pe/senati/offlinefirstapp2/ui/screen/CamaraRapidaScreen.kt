@@ -37,7 +37,7 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == -1) { // RESULT_OK
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
             val photoUri = result.data?.getStringExtra("photo_uri")
             val codigoLote = result.data?.getStringExtra("codigo_lote")
             val tipoFoto = result.data?.getIntExtra("tipo_foto", 1)
@@ -45,15 +45,16 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
             val longitude = result.data?.getDoubleExtra("longitude", 0.0)
             
             if (photoUri != null && codigoLote != null) {
-                // Procesar la foto tomada usando el ViewModel
+                val tipoFotoEnum = when (tipoFoto) {
+                    1 -> TipoFoto.FACHADA
+                    2 -> TipoFoto.PANORAMICA_FACHADA
+                    3 -> TipoFoto.PANORAMICA_LOCALIDAD
+                    else -> TipoFoto.FACHADA
+                }
+                
                 viewModel.procesarFotoTomada(
                     codigoLote,
-                    when (tipoFoto) {
-                        1 -> TipoFoto.FACHADA
-                        2 -> TipoFoto.PANORAMICA_FACHADA
-                        3 -> TipoFoto.PANORAMICA_LOCALIDAD
-                        else -> TipoFoto.FACHADA
-                    },
+                    tipoFotoEnum,
                     photoUri,
                     if (latitude != 0.0) latitude else null,
                     if (longitude != 0.0) longitude else null
@@ -68,7 +69,7 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
                     else -> "Desconocido"
                 }} (${fotosTomadas}/3)")
                 
-                // Si aún no hemos tomado las 3 fotos, tomar la siguiente INMEDIATAMENTE
+                // Si aún no hemos tomado las 3 fotos, tomar la siguiente automáticamente
                 if (fotosTomadas < 3) {
                     // Avanzar al siguiente tipo de foto automáticamente
                     val siguienteTipo = when (fotosTomadas) {
@@ -92,8 +93,7 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
                     tomarSiguienteFoto = true
                     
                 } else {
-                    // Todas las fotos completadas
-                    // Resetear para el siguiente lote
+                    // Todas las fotos completadas - resetear para el siguiente lote
                     fotosTomadas = 0
                     fotosCompletadas = emptyList()
                     tipoFotoSeleccionado = TipoFoto.FACHADA
@@ -108,11 +108,7 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
-            } else {
-                android.util.Log.e("CamaraRapidaScreen", "❌ Datos faltantes: photoUri=$photoUri, codigoLote=$codigoLote")
             }
-        } else {
-            android.util.Log.w("CamaraRapidaScreen", "⚠️ Resultado no exitoso: ${result.resultCode}")
         }
     }
     
@@ -206,15 +202,15 @@ fun CamaraRapidaScreen(viewModel: MainViewModel) {
                 uiState.lotes.forEach { lote ->
                     DropdownMenuItem(
                         text = { Text("${lote.nombre ?: "Lote ${lote.numeroConsecutivo}"} (${lote.codigo})") },
-                                                 onClick = {
-                             loteSeleccionado = lote.codigo
-                             codigoActual = "${lote.codigoLocalidad} L${lote.numeroConsecutivo}-${when (tipoFotoSeleccionado) {
-                                 TipoFoto.FACHADA -> 1
-                                 TipoFoto.PANORAMICA_FACHADA -> 2
-                                 TipoFoto.PANORAMICA_LOCALIDAD -> 3
-                             }}"
-                             expandedLote = false
-                         }
+                        onClick = {
+                            loteSeleccionado = lote.codigo
+                            codigoActual = "${lote.codigoLocalidad} L${lote.numeroConsecutivo}-${when (tipoFotoSeleccionado) {
+                                TipoFoto.FACHADA -> 1
+                                TipoFoto.PANORAMICA_FACHADA -> 2
+                                TipoFoto.PANORAMICA_LOCALIDAD -> 3
+                            }}"
+                            expandedLote = false
+                        }
                     )
                 }
             }

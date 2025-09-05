@@ -13,6 +13,8 @@ import pe.senati.offlinefirstapp2.data.entity.Foto
 import pe.senati.offlinefirstapp2.data.entity.Lote
 import pe.senati.offlinefirstapp2.data.entity.Localidad
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.*
 
 /**
  * Servicio para manejar la sincronización con Firebase
@@ -80,9 +82,6 @@ class FirebaseService(private val context: Context) {
         }
     }
 
-    /**
-     * Guarda metadatos en Firestore
-     */
     private suspend fun guardarMetadatosEnFirestore(metadatos: Map<String, Any>): Result<Unit> {
         return try {
             val fotosCollection = firestore.collection("fotos")
@@ -230,55 +229,12 @@ class FirebaseService(private val context: Context) {
     }
 
     /**
-     * Prueba la subida de un archivo de prueba a Firebase Storage
-     */
-    suspend fun probarSubidaArchivo(): Result<String> {
-        return try {
-            withContext(Dispatchers.IO) {
-                Log.d("FirebaseService", "=== PROBANDO SUBIDA DE ARCHIVO ===")
-                
-                // Crear un archivo de prueba
-                val testFile = File(context.cacheDir, "test.txt")
-                testFile.writeText("Archivo de prueba - ${System.currentTimeMillis()}")
-                
-                Log.d("FirebaseService", "Archivo de prueba creado: ${testFile.absolutePath}")
-                
-                // Subir a Storage
-                val storageRef = storage.reference.child("test/prueba.txt")
-                val uploadTask = storageRef.putFile(Uri.fromFile(testFile))
-                val snapshot = uploadTask.await()
-                
-                // Obtener URL
-                val downloadUrl = snapshot.storage.downloadUrl.await()
-                
-                Log.d("FirebaseService", "✅ Archivo subido exitosamente: ${downloadUrl}")
-                
-                // Crear documento de prueba en Firestore
-                val testDoc = mapOf(
-                    "test" to true,
-                    "timestamp" to System.currentTimeMillis(),
-                    "url" to downloadUrl.toString()
-                )
-                
-                val docRef = firestore.collection("test").add(testDoc).await()
-                Log.d("FirebaseService", "✅ Documento creado en Firestore: ${docRef.id}")
-                
-                Result.success("Prueba exitosa: ${downloadUrl}")
-            }
-        } catch (e: Exception) {
-            Log.e("FirebaseService", "❌ Error en prueba de subida: ${e.message}")
-            Log.e("FirebaseService", "Stack trace: ${e.stackTraceToString()}")
-            Result.failure(e)
-        }
-    }
-    
-    /**
-     * Verifica la conexión con Firebase con diagnóstico detallado
+     * Verifica la conexión con Firebase
      */
     suspend fun verificarConexion(): Result<Boolean> {
         return try {
             withContext(Dispatchers.IO) {
-                Log.d("FirebaseService", "=== INICIANDO DIAGNÓSTICO FIREBASE ===")
+                Log.d("FirebaseService", "=== VERIFICANDO CONEXIÓN FIREBASE ===")
                 
                 // 1. Verificar autenticación
                 Log.d("FirebaseService", "1. Verificando autenticación...")
@@ -310,11 +266,11 @@ class FirebaseService(private val context: Context) {
                     throw e
                 }
                 
-                Log.d("FirebaseService", "=== DIAGNÓSTICO COMPLETADO: TODO OK ===")
+                Log.d("FirebaseService", "=== VERIFICACIÓN COMPLETADA: TODO OK ===")
                 Result.success(true)
             }
         } catch (e: Exception) {
-            Log.e("FirebaseService", "=== ERROR EN DIAGNÓSTICO: ${e.message} ===")
+            Log.e("FirebaseService", "=== ERROR EN VERIFICACIÓN: ${e.message} ===")
             Log.e("FirebaseService", "Stack trace: ${e.stackTraceToString()}")
             Result.success(false)
         }

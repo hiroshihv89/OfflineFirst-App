@@ -68,6 +68,10 @@ class PriconsaRepository(
         fotoDao.eliminar(foto)
     }
     
+    suspend fun actualizarFoto(foto: Foto) {
+        fotoDao.actualizar(foto)
+    }
+    
     suspend fun obtenerFotoPorCodigo(codigo: String): Foto? = fotoDao.obtenerPorCodigo(codigo)
     
     suspend fun contarFotosPorLoteYTipo(codigoLote: String, tipo: TipoFoto): Int = 
@@ -166,13 +170,6 @@ class PriconsaRepository(
      */
     suspend fun eliminarFotoDeFirebase(codigoFoto: String): Result<Unit> {
         return firebaseService.eliminarFoto(codigoFoto)
-    }
-    
-    /**
-     * Prueba la subida de un archivo de prueba
-     */
-    suspend fun probarSubidaArchivo(): Result<String> {
-        return firebaseService.probarSubidaArchivo()
     }
     
     /**

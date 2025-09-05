@@ -32,6 +32,7 @@ fun FotosPorLocalidadScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     
+    
     // Agrupar fotos por localidad
     val fotosPorLocalidad = uiState.fotos.groupBy { foto ->
         uiState.lotes.find { it.codigo == foto.codigoLote }?.codigoLocalidad ?: "Sin Localidad"
@@ -68,114 +69,142 @@ fun FotosPorLocalidadScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(fotosPorLocalidad.toList()) { (localidadCodigo, fotos) ->
-                val localidad = uiState.localidades.find { it.codigo == localidadCodigo }
-                val nombreLocalidad = localidad?.nombre ?: localidadCodigo
-                
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
+            if (fotosPorLocalidad.isEmpty()) {
+                item {
                     Column(
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                        Spacer(modifier = Modifier.height(32.dp))
+                        Text(
+                            text = "📸 No hay fotos capturadas",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Las fotos aparecerán aquí después de capturarlas",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                items(fotosPorLocalidad.toList()) { (localidadCodigo, fotos) ->
+                    val localidad = uiState.localidades.find { it.codigo == localidadCodigo }
+                    val nombreLocalidad = if (localidadCodigo == "Sin Localidad") {
+                        "Sin Localidad Asignada"
+                    } else {
+                        localidad?.nombre ?: localidadCodigo
+                    }
+                
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp)
                         ) {
-                            Icon(
-                                Icons.Default.List,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    Icons.Default.List,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = nombreLocalidad,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Código: $localidadCodigo",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    )
+                                }
+                            }
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = nombreLocalidad,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    text = "${fotos.size} fotos",
+                                    fontSize = 16.sp,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
+                            }
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            
+                            // Mostrar resumen de tipos de fotos
+                            val fachadas = fotos.count { it.tipo.name.contains("FACHADA") && !it.tipo.name.contains("PANORAMICA") }
+                            val panoramicas = fotos.count { it.tipo.name.contains("PANORAMICA_FACHADA") }
+                            val panoramicasLocalidad = fotos.count { it.tipo.name.contains("PANORAMICA_LOCALIDAD") }
+                            
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                if (fachadas > 0) {
+                                    Text(
+                                        text = "🏠 $fachadas",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                                if (panoramicas > 0) {
+                                    Text(
+                                        text = "📷 $panoramicas",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                                if (panoramicasLocalidad > 0) {
+                                    Text(
+                                        text = "🏘️ $panoramicasLocalidad",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            
+                            Button(
+                                onClick = {
+                                    showFotosLocalidad = localidadCodigo
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            ) {
                                 Text(
-                                    text = "Código: $localidadCodigo",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    text = "📂 ABRIR CARPETA",
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(12.dp))
-                        
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "${fotos.size} fotos",
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        
-                        Spacer(modifier = Modifier.height(12.dp))
-                        
-                        // Mostrar resumen de tipos de fotos
-                        val fachadas = fotos.count { it.tipo.name.contains("FACHADA") && !it.tipo.name.contains("PANORAMICA") }
-                        val panoramicas = fotos.count { it.tipo.name.contains("PANORAMICA_FACHADA") }
-                        val panoramicasLocalidad = fotos.count { it.tipo.name.contains("PANORAMICA_LOCALIDAD") }
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            if (fachadas > 0) {
-                                Text(
-                                    text = "🏠 $fachadas",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                            if (panoramicas > 0) {
-                                Text(
-                                    text = "📷 $panoramicas",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                            if (panoramicasLocalidad > 0) {
-                                Text(
-                                    text = "🏘️ $panoramicasLocalidad",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(12.dp))
-                        
-                        Button(
-                            onClick = {
-                                showFotosLocalidad = localidadCodigo
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        ) {
-                            Text(
-                                text = "📂 ABRIR CARPETA",
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                     }
                 }
@@ -275,7 +304,7 @@ fun FotosDeLocalidadScreen(
                         ) {
                             // Thumbnail de la foto
                             AsyncImage(
-                                model = foto.rutaArchivo,
+                                model = java.io.File(foto.rutaArchivo),
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(60.dp)
