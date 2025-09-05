@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema principal de la aplicación -->
+    <style name="Theme.OfflineFirst" parent="android:Theme.Material.Light.NoActionBar" />
+    
+    <!-- Tema para el splash screen -->
+    <style name="Theme.OfflineFirst.Splash" parent="Theme.OfflineFirst">
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:navigationBarColor">@color/white</item>
+    </style>
+</resources>

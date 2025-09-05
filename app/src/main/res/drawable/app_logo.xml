@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Fondo circular azul -->
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M54,54m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" />
+
+    <!-- Cámara principal blanca -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,36 L30,72 L78,72 L78,36 L30,36 Z" />
+
+    <!-- Lente de la cámara -->
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M40,44 L40,64 L68,64 L68,44 L40,44 Z" />
+
+    <!-- Círculo del lente -->
+    <path
+        android:fillColor="#424242"
+        android:pathData="M44,48 L44,60 L64,60 L64,48 L44,48 Z" />
+
+    <!-- Flash de la cámara -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M70,38 L70,42 L74,42 L74,38 L70,38 Z" />
+
+    <!-- Botón de la cámara -->
+    <path
+        android:fillColor="#424242"
+        android:pathData="M74,46 L74,50 L76,50 L76,46 L74,46 Z" />
+
+    <!-- Icono de ubicación naranja -->
+    <path
+        android:fillColor="#FF5722"
+        android:pathData="M54,78 L54,88 L58,88 L58,78 L54,78 Z" />
+
+    <!-- Punto de ubicación -->
+    <path
+        android:fillColor="#FF5722"
+        android:pathData="M54,73 L54,78 L58,78 L58,73 L54,73 Z" />
+
+    <!-- Símbolo de sincronización verde -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M22,22 L22,32 L32,32 L32,22 L22,22 Z" />
+
+    <!-- Flechas de sincronización -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,25 L29,29 L25,33 L25,25 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,25 L25,29 L29,33 L29,25 Z" />
+
+</vector>

@@ -1,0 +1,11 @@
+VERIFICACIÓN DE CAMBIOS EN FORMULARIO SCREEN
+
+Los siguientes cambios DEBEN estar presentes en FormularioScreen.kt:
+
+1. Variable tipoFotoSeleccionado
+2. ExposedDropdownMenuBox para Tipo de Foto
+3. Botón "Agregar Localidad y Crear Lote"
+4. Sección "Lotes Creados"
+
+Si no ves estos cambios en la app, hay un problema de sincronización.
+
