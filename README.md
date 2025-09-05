@@ -90,7 +90,16 @@ Hacer la captura de fotos **lo más práctica posible** con:
 - ✅ Progresión automática
 - ✅ Interfaz simple y rápida
 
-## 📞 **Soporte**
-Desarrollado para SENATI - Ciclo 5 - Desarrollo de Apps Móviles
+##  **Integrantes**
+GRUPO5 - Diseño y desarrollo de Apps Móviles
+
+JEAN CESAR ROBLES CASTRO
+EFRÉN HIROSHI HERNANDEZ VICENTE 
+JHORDAN MICHAEL CLEMENTE RAMOS
+DAVID ANTONIO ESPINOZA SAAVEDRA
+HULK KING LUPACA AGUILAR
+
+##  **Instructor**
+ALDO OMAR MORALES CARLOS
 
 
